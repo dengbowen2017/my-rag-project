@@ -12,6 +12,10 @@ Write all repository documentation in English, including roadmap updates, stage 
 - Apply KISS, YAGNI, and SOLID in proportion to the current problem. Prefer straightforward, maintainable code. Introduce an abstraction when the current implementation needs it to isolate an external dependency, remove meaningful duplication, or support multiple implementations.
 - Preserve existing user-facing behavior unless the approved stage calls for a change. Reuse working entry points and business logic as new interfaces are added.
 
+## Stage Instructions
+
+V0 is the active stage on `stage-v00`. Follow the [V0 implementation plan](doc/plans/v0/plan.md). Keep the application to one CLI question, one model request, and one text answer. Use the approved [native Gemini integration](doc/adr/0002-v0-native-gemini-api.md) and keep `.env` local. Use the [V0 workflow](.github/workflows/stage-v00.yml) for automated checks and record the live request separately in the plan.
+
 ## Stage Branches and Milestones
 
 - Start each stage from up-to-date `main` on a dedicated branch named `stage-vNN`. Use two digits, so V0 uses `stage-v00`, V1 uses `stage-v01`, and V11 uses `stage-v11`.
