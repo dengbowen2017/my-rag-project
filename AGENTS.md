@@ -14,7 +14,9 @@ Write all repository documentation in English, including roadmap updates, stage 
 
 ## Stage Instructions
 
-V0 is the active stage on `stage-v00`. Follow the [V0 implementation plan](doc/plans/v0/plan.md). Keep the application to one CLI question, one model request, and one text answer. Use the approved [native Gemini integration](doc/adr/0002-v0-native-gemini-api.md) and keep `.env` local. Use the [V0 workflow](.github/workflows/stage-v00.yml) for automated checks and record the live request separately in the plan.
+V1 is the active stage on `stage-v01`. Follow the [V1 implementation plan](doc/plans/v1/plan.md). Use the five local PDFs in `data/papers/`, extract text with pypdf, and rank passages in memory by keyword overlap. Preserve the filename and one-based PDF page number for every passage. Keep search independently usable without credentials or network access. Reuse the [native Gemini integration](doc/adr/0002-v0-native-gemini-api.md) for evidence-based answers and keep `.env` local.
+
+Follow the [approved CLI design](doc/adr/0003-v1-local-pdf-retrieval.md). Keep the fixed questions and expected sources reproducible. Use the [V1 workflow](.github/workflows/stage-v01.yml) for offline checks. Record live Gemini acceptance separately. Leave embeddings, automated downloads, Docling, and persistent indexes to their roadmap stages.
 
 ## Stage Branches and Milestones
 
