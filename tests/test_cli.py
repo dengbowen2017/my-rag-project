@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx2
-from google.genai import errors, types
+from google.genai import errors
 
 from my_rag_project import main
 
@@ -31,16 +31,15 @@ class CLITest(unittest.TestCase):
         self.assertEqual(main([" What is 2 + 2? "]), 0)
         self.assertEqual(self.stdout.getvalue(), "4\n")
         self.assertEqual(self.stderr.getvalue(), "")
-        self.client.assert_called_once_with(
-            vertexai=False,
-            api_key="unit-test-key",
-            http_options=types.HttpOptions(timeout=30_000, retry_options=types.HttpRetryOptions(attempts=1)),
-        )
-        self.generate.assert_called_once_with(
-            model="gemini-3.5-flash-lite",
-            contents="What is 2 + 2?",
-            config=types.GenerateContentConfig(max_output_tokens=1024),
-        )
+        client_options = self.client.call_args.kwargs
+        self.assertEqual(client_options["api_key"], "unit-test-key")
+        http = client_options["http_options"]
+        self.assertEqual(http.timeout, 30_000)
+        self.assertEqual(http.retry_options.attempts, 1)
+        self.generate.assert_called_once()
+        request = self.generate.call_args.kwargs
+        self.assertEqual(request["model"], "gemini-3.5-flash-lite")
+        self.assertEqual(request["contents"], "What is 2 + 2?")
 
     def test_honors_model_override(self):
         self.env_file.write_text("GEMINI_API_KEY=unit-test-key\nGEMINI_MODEL=test-model\n", encoding="utf-8")
@@ -77,13 +76,13 @@ class CLITest(unittest.TestCase):
 
     def test_provider_failures_go_to_stderr_without_leaking_credentials(self):
         for error, message in (
-            (errors.ClientError(400, {"message": "unit-test-key"}), "rejected the request"),
-            (errors.ClientError(403, {"message": "unit-test-key"}), "denied access"),
-            (errors.ClientError(404, {}), "could not find the model"),
-            (errors.ClientError(429, {}), "Check your Google project quota"),
+            (errors.ClientError(400, {"message": "unit-test-key"}), "400"),
+            (errors.ClientError(403, {"message": "unit-test-key"}), "GEMINI_API_KEY"),
+            (errors.ClientError(404, {}), "GEMINI_MODEL"),
+            (errors.ClientError(429, {}), "quota"),
             (httpx2.ReadTimeout("timed out"), "timed out"),
-            (httpx2.ConnectError("connection failed"), "Check your network"),
-            (errors.ServerError(502, {}), "request failed"),
+            (httpx2.ConnectError("connection failed"), "network"),
+            (errors.ServerError(502, {}), "502"),
         ):
             with self.subTest(expected_message=message):
                 self.generate.side_effect = error

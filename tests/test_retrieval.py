@@ -10,7 +10,30 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from my_rag_project import main
-from my_rag_project.retrieval import INSUFFICIENT, cite_answer, read_papers, search
+from my_rag_project.retrieval import INSUFFICIENT, Passage, cite_answer, read_papers, search
+
+
+class SearchTests(unittest.TestCase):
+    def test_ranks_by_distinct_matches_and_filters_weak_hits(self):
+        weak = Passage("a.pdf", 1, 1, "attention attention")
+        partial = Passage("b.pdf", 1, 1, "attention attention heads")
+        full = Passage("c.pdf", 1, 1, "BERT attention heads")
+        hits = search("BERT Attention heads heads", [weak, partial, full])
+        self.assertEqual(hits, [(3, full), (2, partial)])
+
+    def test_keeps_first_five_equal_scores_in_source_order(self):
+        passages = [Passage(f"{i}.pdf", 1, 1, "tokens") for i in range(6)]
+        hits = search("tokens", passages)
+        self.assertEqual([p for _, p in hits], passages[:5])
+
+
+class CitationTests(unittest.TestCase):
+    def test_rejects_missing_or_unknown_references(self):
+        hits = [(2, Passage("a.pdf", 2, 1, "Reflection tokens"))]
+        for answer in ("unsupported", "unsupported [0]", "unsupported [2]", "mixed [1] [2]"):
+            with self.subTest(answer=answer), self.assertRaises(ValueError):
+                cite_answer(answer, hits)
+        self.assertEqual(cite_answer(INSUFFICIENT, hits), INSUFFICIENT)
 
 
 def write_fixture(path):
@@ -29,7 +52,7 @@ def write_fixture(path):
     writer.write(path)
 
 
-class RetrievalTests(unittest.TestCase):
+class RetrievalCLITests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch("my_rag_project.PAPERS_DIR", self.root))
@@ -38,14 +61,14 @@ class RetrievalTests(unittest.TestCase):
         self.out = self.enterContext(redirect_stdout(io.StringIO()))
         self.err = self.enterContext(redirect_stderr(io.StringIO()))
 
-    def test_offline_search_ranking_and_limit(self):
-        for i in reversed(range(6)):
-            write_fixture(self.root / f"{i}.pdf")
-        self.assertEqual(main(["--search", "REFLECTION tokens tokens"]), 0)
+    def test_offline_search_prints_text_and_pdf_page(self):
+        for name in ("b.pdf", "a.pdf"):
+            write_fixture(self.root / name)
+        self.assertEqual(main(["--search", "reflection tokens"]), 0)
         output = self.out.getvalue()
-        self.assertIn("[1] 0.pdf, p. 2, passage 1 (score 2)", output)
-        self.assertIn("[5] 4.pdf", output)
-        self.assertNotIn("5.pdf", output)
+        self.assertLess(output.index("a.pdf, p. 2, passage 1"), output.index("b.pdf"))
+        self.assertIn("score 2", output)
+        self.assertIn("Reflection tokens improve retrieval.", output)
         self.ask.assert_not_called()
 
     def test_unusable_corpus(self):
@@ -74,12 +97,6 @@ class RetrievalTests(unittest.TestCase):
         self.ask.assert_called_once()
         self.assertIn("[1] Reflection tokens improve retrieval.", self.ask.call_args.args[0])
         self.assertIn("[1] example.pdf, p. 2, passage 1", self.out.getvalue())
-
-    def test_unverified_answer_rejected(self):
-        for answer in ("unsupported", "unsupported [0]", "unsupported [99]"):
-            with self.assertRaises(ValueError):
-                cite_answer(answer, [])
-        self.assertEqual(cite_answer(INSUFFICIENT, []), INSUFFICIENT)
 
 
 class CorpusTests(unittest.TestCase):

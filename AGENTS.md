@@ -62,6 +62,14 @@ Record significant decisions in `doc/adr/`. Include the context, alternatives, d
 4. Run the relevant tests and acceptance checks through the stage's normal entry points. From V1 onward, maintain a fixed set of questions and expected sources so retrieval and answer quality can be compared across versions.
 5. Update the stage plan with the results and update usage documentation when setup or behavior changes. Keep the final plan in its original archive path. Merge through a pull request and tag the milestone as described above before moving to the next stage.
 
+## Testing Principles
+
+- Protect observable behavior and explicit requirements. Avoid matching entire SDK objects, incidental output formatting, or exact wording unless the contract requires it.
+- Use small, deterministic fixtures to test core logic independently of file formats, networks, and external services.
+- Keep focused integration tests for important workflows and module boundaries. Mock external calls in offline tests and verify live behavior separately.
+- Choose cases that catch distinct regressions. Keep test setup proportional to the behavior under test and avoid duplicating third-party library tests.
+- Favor maintainable checks over test counts or coverage targets. Keep questions used to tune retrieval separate from independent quality evaluation.
+
 ## Learning and Reporting
 
 At the end of a stage, explain the key module responsibilities, how data moves through the system, why the design was chosen, and which trade-offs or risks matter at this stage. Distinguish verified behavior from assumptions. Report the checks actually run, their outcomes, and anything still unverified. Identify mocked checks separately from live integration tests, and use measured data for any performance claims.
