@@ -4,7 +4,7 @@ This project starts with a single LLM API call and evolves into an Agentic RAG s
 
 **Start with V0.** Implement V0 through V11 in order and keep each release within its stated scope. Follow the architecture approval process in `AGENTS.md` before introducing new technology or changing the architecture, and record significant decisions in architecture decision records (ADRs). Verify the acceptance criteria before advancing.
 
-Follow the [stage branch and release workflow](../AGENTS.md#stage-branches-and-milestones) for each version. Work on `stage-vNN`, keep the plan and stage-specific CI with that branch, and open a pull request into `main`. After the verified stage lands in `main`, tag the resulting commit `vNN` to create its GitHub Release. For example, V0 uses `stage-v00` and `v00`.
+Follow the [stage branch and release workflow](../AGENTS.md#stage-branches-and-milestones) for each version. Work on `stage-vNN`, maintain the stage plan, reuse [shared CI](../.github/workflows/ci.yml), and open a pull request into `main`. After the verified stage lands in `main`, tag the resulting commit `vNN` to create its GitHub Release. For example, V0 uses `stage-v00` and `v00`.
 
 ## V0 · Minimal LLM Application
 

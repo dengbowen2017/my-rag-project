@@ -1,0 +1,43 @@
+[
+  {
+    "question": "What is multi-head attention?",
+    "sources": [
+      "1706.03762.pdf"
+    ]
+  },
+  {
+    "question": "How does dense passage retrieval use a dual encoder?",
+    "sources": [
+      "2004.04906.pdf"
+    ]
+  },
+  {
+    "question": "How do RAG-Sequence and RAG-Token differ?",
+    "sources": [
+      "2005.11401.pdf"
+    ]
+  },
+  {
+    "question": "How does Fusion-in-Decoder combine retrieved passages?",
+    "sources": [
+      "2007.01282.pdf"
+    ]
+  },
+  {
+    "question": "What are reflection tokens in Self-RAG?",
+    "sources": [
+      "2310.11511.pdf"
+    ]
+  },
+  {
+    "question": "How does Self-RAG decide when to retrieve compared with the original RAG model?",
+    "sources": [
+      "2310.11511.pdf",
+      "2005.11401.pdf"
+    ]
+  },
+  {
+    "question": "What is the orbital period of Neptune?",
+    "sources": []
+  }
+]

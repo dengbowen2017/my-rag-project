@@ -7,8 +7,11 @@ from dotenv import dotenv_values
 from google import genai
 from google.genai import errors, types
 
+from .retrieval import INSUFFICIENT, build_prompt, cite_answer, read_papers, search
+
 
 ENV_FILE = Path(".env")
+PAPERS_DIR = Path("data/papers")
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
@@ -28,11 +31,29 @@ def _ask_model(question: str, api_key: str, model: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Send one question to the configured Gemini model.")
-    parser.add_argument("question", help="The question to send to the model")
-    question = parser.parse_args(argv).question.strip()
+    parser = argparse.ArgumentParser(description="Ask Gemini directly or use local research papers.")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--search", action="store_true", help="Search local PDFs offline")
+    modes.add_argument("--rag", action="store_true", help="Answer using cited PDF passages")
+    parser.add_argument("question", help="Question or search terms")
+    args = parser.parse_args(argv)
+    question = args.question.strip()
     if not question:
         parser.error("the question must contain text")
+
+    if args.search or args.rag:
+        try:
+            hits = search(question, read_papers(PAPERS_DIR))
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        if not hits:
+            print(INSUFFICIENT)
+            return 0
+        if args.search:
+            for i, (score, passage) in enumerate(hits, start=1):
+                print(f"[{i}] {passage.location} (score {score})\n{passage.text}\n")
+            return 0
+        question = build_prompt(question, hits)
 
     try:
         settings = dotenv_values(ENV_FILE, interpolate=False, encoding="utf-8-sig")
@@ -64,6 +85,12 @@ def main(argv: list[str] | None = None) -> int:
                 message = f"The Gemini request failed (HTTP {error.code}). Try again later."
     else:
         if answer:
+            if args.rag:
+                try:
+                    answer = cite_answer(answer, hits)
+                except ValueError as error:
+                    print(error, file=sys.stderr)
+                    return 1
             print(answer)
             return 0
         message = "Gemini returned no answer text."
