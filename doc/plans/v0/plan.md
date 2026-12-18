@@ -8,13 +8,13 @@
 
 From a clean checkout, a user can install the project with uv and run `uv run my-rag-project "<question>"` to get one text answer from Gemini 3.5 Flash-Lite. The CLI reads the Google AI Studio API key from `.env` in the current directory and reports common failures clearly.
 
-V0 covers the Python CLI, one synchronous text request, local configuration, tests, and stage CI. Document loading, retrieval, citations, conversation state, streaming, and service infrastructure belong to later stages.
+V0 covers the Python CLI, one synchronous text request, local configuration, tests, and CI. Document loading, retrieval, citations, conversation state, streaming, and service infrastructure belong to later stages.
 
 ## Starting Point
 
 - The repository specifies Python 3.12 as the development version, uses uv with a lockfile, and has no runtime dependencies.
 - `pyproject.toml` declares the `my-rag-project` command, but the checkout has no `src/my_rag_project/` package. `main.py` and `src/test.py` are placeholder code.
-- The shared CI checks Python syntax. V0 needs a stage workflow that installs the project and exercises the actual CLI and its error handling.
+- At the start of V0, shared CI checked Python syntax only. V0 added installation and CLI checks in a separate workflow. V1 consolidated these checks into [shared CI](../../../.github/workflows/ci.yml).
 
 ## Architecture
 
@@ -29,7 +29,7 @@ The CLI validates the question and configuration, sends one text input to the Ge
 1. Record the Google AI Studio decision, update `.env.example`, and keep the existing private `.env` and Git ignore rule.
 2. Align the uv package layout with the declared `my_rag_project:main` entry point and retire the placeholder files. Add the approved dependency and update `uv.lock`.
 3. Implement argument parsing, environment validation, and the single model request. Handle missing or blank input, missing configuration, authentication errors, timeouts, other provider failures, and empty text results.
-4. Add focused tests with Python's `unittest` and `unittest.mock`. Use the [V0 workflow](../../../.github/workflows/stage-v00.yml) for pushes to `stage-v00` and PRs from it to `main`. Run the locked installation, the CLI help smoke check, and the unit tests in stage CI.
+4. Add focused tests with Python's `unittest` and `unittest.mock`. Run the locked installation, CLI help smoke check, and unit tests in CI.
 5. Add English setup and PowerShell examples to `README.md`. Run the acceptance checks and record each result below before merging and tagging the milestone.
 
 ## Acceptance Checks
@@ -41,7 +41,7 @@ The CLI validates the question and configuration, sends one text input to the Ge
 | Configuration validation | Use test fixtures for a missing `.env` and a blank key. Test a blank question with valid fixture configuration. | The CLI reports the missing key or invalid question on standard error, returns a nonzero exit code, and makes no model request. |
 | Mocked model response and failures | Run `uv run --locked python -m unittest discover -s tests -v`. Mock the SDK boundary for a successful response, authentication error, timeout, other provider failure, and empty text. | A successful call prints the expected text and exits zero. Failures return nonzero with a useful message. The expected model and question reach the SDK once for a valid request. Tests run without provider credentials or network access to the provider. |
 | Live API request | Set `GEMINI_API_KEY` in the local `.env` and use the default `gemini-3.5-flash-lite`. Run `uv run my-rag-project "What is 2 + 2? Reply with the number only."` from the repository root. | The CLI prints `4` and exits zero. A valid key, model access, and available quota are required. |
-| GitHub delivery | Verify shared and stage CI on the PR. After merging, verify shared CI on the landed `main` commit. Push its annotated `v00` tag and inspect the milestone workflow result. | Required checks pass, the tag points to the landed commit, and the `v00` GitHub Release exists. |
+| GitHub delivery | Verify all applicable CI checks on the PR. After merging, verify shared CI on the landed `main` commit. Push its annotated `v00` tag and inspect the milestone workflow result. | Required checks pass, the tag points to the landed commit, and the `v00` GitHub Release exists. |
 
 ## Completion Record
 
