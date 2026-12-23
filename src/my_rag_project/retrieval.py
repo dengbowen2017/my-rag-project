@@ -35,3 +35,19 @@ def search(question: str, passages: list[Chunk]) -> list[tuple[int, Chunk]]:
             top[-1] = candidate
             break
     return top
+
+
+def cosine_search(passages: list[Chunk], vectors, query, k: int = 5) -> list[tuple[float, Chunk]]:
+    import numpy as np
+
+    matrix = np.asarray(vectors, dtype=np.float64)
+    query = np.asarray(query, dtype=np.float64)
+    if k < 1 or query.ndim != 1 or matrix.shape != (len(passages), query.size):
+        raise ValueError("Expected one matching vector per chunk and a positive result limit.")
+    norms = np.linalg.norm(matrix, axis=1)
+    length = np.linalg.norm(query)
+    if not (np.isfinite(norms).all() and np.isfinite(length) and length and norms.all()):
+        raise ValueError("Vectors must have finite, nonzero lengths.")
+    scores = (matrix / norms[:, None]) @ (query / length)
+    order = np.argsort(-scores, kind="stable")[:k]
+    return [(float(scores[i]), passages[i]) for i in order]
