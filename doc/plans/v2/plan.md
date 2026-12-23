@@ -71,4 +71,29 @@ Exclude negatives from source recall. Record returned hits and inspect RAG abste
 
 The 150-character overlap produced 520 tokens on Self-RAG page 8. At 125 characters the maximum was 515. At 100 it was 499, within the 512-token limit. This adjustment used only token counts before evaluation. The original splitter peaked at 466.
 
-Pending implementation, offline tests, real embedding evaluation, live Gemini checks and delivery.
+### Local verification on December 23, 2026
+
+The V1 baseline had 83 pages, 286 passages and 15 passing tests. The suite passed after each step (15, 17, 18, 20, 22 tests through V2.5). Locked sync, installed help, all 22 offline tests and the five-paper keyword regression passed. Provider and encoder calls in unit tests use mocks. Separate CPU checks used Python 3.12.14, FastEmbed 0.10.0, four threads and Qdrant/bge-small-en-v1.5-onnx-Q revision aa8f8b060edb00e03bfdd08813a2949946c8ba55. Cached search worked with HF_HUB_OFFLINE=1. The model produced 384 components per text.
+
+### Four-way comparison
+
+Run `uv run --locked python scripts/evaluate_v2.py` from the repository root. The [frozen cases](../../../tests/v2_questions.json) were written before ranking changes using pypdf text from the five source pages. Each row shows first source ranks for the five exact and five paraphrased questions in file order. A dash indicates a miss. The comparison lists DPR then FiD. Page counts require every designated page for a question in the top five. Negatives show returned hit counts.
+
+| Run | Exact | Paraphrases | Comparison | Complete sources | Complete pages (exact / paraphrase / comparison) | Negatives | Mean rank ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A | 1 1 1 1 1 | 1 1 1 - 1 | 1/3 | 10/11 | 5/1/0 | 0, 4 | 10.572 |
+| B | 1 1 1 1 1 | 1 1 1 2 1 | 1/2 | 11/11 | 5/3/0 | 5, 5 | 0.641 |
+| C | 1 1 1 1 1 | 1 1 1 - 1 | 1/2 | 10/11 | 5/1/0 | 0, 4 | 10.973 |
+| D | 1 1 1 1 1 | 1 1 1 5 1 | 1/2 | 11/11 | 4/2/0 | 5, 5 | 0.743 |
+
+Mean source recall was 100% on exact and comparison questions for all runs. Paraphrase recall was 80% for keywords and 100% for vectors. Only the FiD paraphrase changed source coverage. Overlap added 11 chunks (297 total, 217 texts absent from the baseline). It reduced vector page coverage. No top five contained identical texts. Partial redundancy was not quantified. Keep default splitting and keyword ranking. This small sample cannot establish general superiority.
+
+Document encoding took 12.955 s for A/B chunks and 13.523 s for C/D chunks, shared only within the experiment. Keyword search alone skips encoding. Timings are a single local run. Ranking averages cover 13 questions and exclude PDF parsing, downloads, inference and generation. They do not measure CLI latency.
+
+### Live Gemini checks
+
+Direct arithmetic returned 4. The CLI examples ran. Vector RAG distinguished sequence and token marginalization with references to 2005.11401.pdf page 3, passages 1 and 2. Both modes correctly answered the DPR dot-product question citing 2004.04906.pdf page 3. Both reported insufficient evidence on each negative (one keyword case short-circuited without Gemini).
+
+Both modes also abstained on the DPR paraphrase and comparison. These are unanswered positive cases. Neither paraphrase result included the designated DPR page. For the comparison, both returned both papers but missed at least one designated page. Keyword rank 3 (2007.01282.pdf, page 3, passage 2) explicitly describes both dot-product scoring and independent encoding. Abstention there missed available evidence. Page matches are a proxy. Evidence review sampled the live cases and did not grade every hit. Preserve these observations without tuning on the held-out questions.
+
+Implementation and local comparison are complete. Live positive-case gaps remain open. Remote CI, PR and post-merge verification are pending.

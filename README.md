@@ -8,6 +8,21 @@ All `AGENTS.md` files will be preserved in this repository to document how I gui
 
 The goal is not only to build an agentic RAG system, but also to explore how AI-assisted development can be used to incrementally design and implement a complex software system.
 
+## Search by meaning (V2)
+
+Run `uv sync --locked` in the repository root. Use English queries and the five papers below. The first vector request downloads BAAI/bge-small-en-v1.5 into `.venv/bge`. Rebuilding the virtual environment removes this cache. No Gemini key is needed for search.
+
+```powershell
+uv run --locked my-rag-project --search --retriever vector "How can a model critique its own answer?"
+uv run --locked my-rag-project --rag --retriever vector "Which similarity function does DPR use for question and passage vectors?"
+```
+
+For offline search after setup, set `$env:HF_HUB_OFFLINE = "1"` and run `uv run --offline --locked my-rag-project --search --retriever vector "What is multi-head attention?"`. RAG still needs Gemini access. Omitting `--retriever` or choosing `keyword` preserves V1 ranking. Direct questions do not accept this option.
+
+Vector mode embeds each page-local passage on every invocation and returns up to five cosine neighbors. Higher scores indicate closer vectors within this method. Scores are not confidence estimates and cannot be compared with keyword counts. Even unrelated questions can return neighbors. Check the cited text. Inputs exceeding 512 model tokens including the query instruction are rejected.
+
+Run `uv run --locked python scripts/evaluate_v2.py` for the [four-way evaluation](doc/plans/v2/plan.md#evaluation). It uses local embeddings and no Gemini calls. The overlap variant is confined to this experiment.
+
 ## Search papers and ask grounded questions (V1)
 
 Run `uv sync --locked` from the repository root. Place the [five reference PDFs](doc/plans/v1/plan.md#fixed-corpus) in `data/papers/`. Search works offline without an API key. For grounded answers, configure Gemini as described below. The CLI sends the question and up to five selected excerpts to Gemini.
