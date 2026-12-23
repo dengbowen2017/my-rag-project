@@ -14,16 +14,16 @@ Write all repository documentation in English, including roadmap updates, stage 
 
 ## Stage Instructions
 
-V1 is the active stage on `stage-v01`. Follow the [V1 implementation plan](doc/plans/v1/plan.md). Use the five local PDFs in `data/papers/`, extract text with pypdf, and rank passages in memory by keyword overlap. Preserve the filename and one-based PDF page number for every passage. Keep search independently usable without credentials or network access. Reuse the [native Gemini integration](doc/adr/0002-v0-native-gemini-api.md) for evidence-based answers and keep `.env` local.
+V2 is active on `stage-v02`. Follow the approved [English-only V2 plan](doc/plans/v2/plan.md) and [ADR 0004](doc/adr/0004-v2-modular-retrieval.md). Keep keyword search as the default.
 
-Follow the [approved CLI design](doc/adr/0003-v1-local-pdf-retrieval.md). Keep the fixed questions and expected sources reproducible. Shared CI runs the retrieval tests. Confirm that the five-paper evaluation ran before recording V1 acceptance. Record live Gemini acceptance separately. Leave embeddings, automated downloads, Docling, and persistent indexes to their roadmap stages.
+Preserve the [V1 CLI](doc/adr/0003-v1-local-pdf-retrieval.md), offline keyword search and [Gemini integration](doc/adr/0002-v0-native-gemini-api.md). Keep secrets in local `.env`. Compare keyword and in-memory cosine retrieval on identical chunks from the five PDFs. Keep stable source locations through generation. Separate development questions from held-out evaluation. Use shared CI without model downloads or credentials. Record real embedding and live Gemini checks separately. Defer web services, persistent indexes and hybrid ranking.
 
-## Stage Branches and Milestones
+## Stage Branches and Delivery
 
 - Start each stage from up-to-date `main` on a dedicated branch named `stage-vNN`. Use two digits, so V0 uses `stage-v00`, V1 uses `stage-v01`, and V11 uses `stage-v11`.
-- Update this root `AGENTS.md` on the stage branch. Keep the project-wide rules and add or replace a `Stage Instructions` section with the stage identifier, scope, constraints, and a link to the stage plan. Use the branch name to identify the stage in progress. On `main`, the section describes the most recently merged stage. Milestone tags preserve earlier versions of the file.
-- Open a pull request into `main`. Merge once all applicable CI checks pass, any required manual checks are recorded in the plan, and the stage meets its acceptance criteria. Wait for shared CI on the resulting `main` commit before tagging it.
-- Create an annotated `vNN` tag on the exact commit that landed the stage in `main` and push that tag to GitHub. For example, completing `stage-v01` produces `v01`. The milestone workflow verifies that the tagged commit is in `main` and creates the corresponding GitHub Release.
+- Update this root `AGENTS.md` on the stage branch. Keep the project-wide rules and add or replace a `Stage Instructions` section with the stage identifier, scope, constraints, and a link to the stage plan. Use the branch name to identify the stage in progress. On `main`, the section describes the most recently merged stage.
+- Open a pull request into `main`. Merge once all applicable CI checks pass, any required manual checks are recorded in the plan, and the stage meets its acceptance criteria. Wait for shared CI on the resulting `main` commit before starting the next stage.
+- Keep each remote stage branch at its reviewed head after merge. Do not delete, reuse, or force-push completed branches.
 
 ### CI Responsibilities
 
