@@ -38,7 +38,7 @@ Accept `--retriever keyword|vector` only with `--search` or `--rag`. Omission ke
 
 1. Run the existing suite and five-paper baseline. Freeze the independent questions and expected evidence before tuning.
 2. Extract modules without changing V1 output contracts. Test both citation mapping and direct mode independently.
-3. Keep V1 splitting as default. Add an evaluation-only variant with the same paragraph and page boundaries, 1,200-character maximum and up to 150 characters of whole-word overlap between adjacent windows within a paragraph. Ensure forward progress. Count how many windows actually change.
+3. Keep V1 splitting as default. Add an evaluation-only variant with the same paragraph and page boundaries, 1,200-character maximum and up to 100 characters of whole-word overlap between adjacent windows within a paragraph. Ensure forward progress. Count how many windows actually change.
 4. Lock FastEmbed and NumPy with uv. Verify Python 3.12 installation, CPU inference, model download and offline reuse on the target machine. Check untruncated token lengths with the model tokenizer including special tokens and prefixes. Fail clearly on overflow and review splitting before continuing.
 5. Normalize nonzero vectors and compute matrix–query dot products. Reject invalid dimensions, nonfinite values and zero norms. Sort descending with stable source order for ties. Keep raw top-five cosine results for evaluation. Avoid guessing a similarity cutoff.
 6. Connect the CLI, run the evaluation and update the README with setup, costs, examples and limitations. Record the decision and outcomes before delivery.
@@ -68,5 +68,7 @@ Exclude negatives from source recall. Record returned hits and inspect RAG abste
 - Follow the [delivery rules](../../../AGENTS.md#stage-branches-and-delivery). Verify PR checks and post-merge CI, then retain the remote stage branch.
 
 ## Completion record
+
+The 150-character overlap produced 520 tokens on Self-RAG page 8. At 125 characters the maximum was 515. At 100 it was 499, within the 512-token limit. This adjustment used only token counts before evaluation. The original splitter peaked at 466.
 
 Pending implementation, offline tests, real embedding evaluation, live Gemini checks and delivery.
