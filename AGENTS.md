@@ -31,7 +31,7 @@ Follow the [approved CLI design](doc/adr/0003-v1-local-pdf-retrieval.md). Keep t
 - Reuse shared CI across stages. Add a separate workflow only when a concrete verification need, such as a different trigger or runner, warrants one. Name it for its responsibility and explain the need in the stage plan.
 - Put lasting regression tests in the shared suite so they continue to run after the stage merges. Record live or credential-dependent checks in the stage plan.
 
-The [milestone release workflow](.github/workflows/milestone-release.yml) delivers tagged snapshots through GitHub Releases. Add application deployment when a stage has an approved deployment target.
+Add application deployment when a stage has an approved deployment target.
 
 ## Stage Plans
 
@@ -65,7 +65,7 @@ Record significant decisions in `doc/adr/`. Include the context, alternatives, d
 2. Create the stage branch, update its `AGENTS.md` instructions, and write the stage plan. Present the proposed approach and resolve any required architectural approvals.
 3. Implement the smallest complete change for the stage. Write or update tests for the new behavior and relevant failure cases. Reuse shared CI for automated checks.
 4. Run the relevant tests and acceptance checks through the stage's normal entry points. From V1 onward, maintain a fixed set of questions and expected sources so retrieval and answer quality can be compared across versions.
-5. Update the stage plan with the results and update usage documentation when setup or behavior changes. Keep the final plan in its original archive path. Merge through a pull request and tag the milestone as described above before moving to the next stage.
+5. Update the stage plan with the results and update usage documentation when setup or behavior changes. Keep the final plan in its original archive path. Merge through a pull request and retain the stage branch as described above before moving to the next stage.
 
 ## Testing Principles
 

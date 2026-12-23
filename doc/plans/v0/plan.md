@@ -2,7 +2,7 @@
 
 **Status** — The native Gemini integration passed local acceptance. GitHub delivery is pending.
 
-**Delivery** — `stage-v00` → pull request into `main` → milestone `v00`. See the [V0 roadmap](../../roadmap.md#v0--minimal-llm-application) and the [project development guide](../../../AGENTS.md).
+**Delivery** — `stage-v00` → pull request into `main` → retain `stage-v00`. See the [V0 roadmap](../../roadmap.md#v0--minimal-llm-application) and the [project development guide](../../../AGENTS.md).
 
 ## Goal and Scope
 
@@ -30,7 +30,7 @@ The CLI validates the question and configuration, sends one text input to the Ge
 2. Align the uv package layout with the declared `my_rag_project:main` entry point and retire the placeholder files. Add the approved dependency and update `uv.lock`.
 3. Implement argument parsing, environment validation, and the single model request. Handle missing or blank input, missing configuration, authentication errors, timeouts, other provider failures, and empty text results.
 4. Add focused tests with Python's `unittest` and `unittest.mock`. Run the locked installation, CLI help smoke check, and unit tests in CI.
-5. Add English setup and PowerShell examples to `README.md`. Run the acceptance checks and record each result below before merging and tagging the milestone.
+5. Add English setup and PowerShell examples to `README.md`. Run the acceptance checks and record each result below before merging.
 
 ## Acceptance Checks
 
@@ -41,7 +41,7 @@ The CLI validates the question and configuration, sends one text input to the Ge
 | Configuration validation | Use test fixtures for a missing `.env` and a blank key. Test a blank question with valid fixture configuration. | The CLI reports the missing key or invalid question on standard error, returns a nonzero exit code, and makes no model request. |
 | Mocked model response and failures | Run `uv run --locked python -m unittest discover -s tests -v`. Mock the SDK boundary for a successful response, authentication error, timeout, other provider failure, and empty text. | A successful call prints the expected text and exits zero. Failures return nonzero with a useful message. The expected model and question reach the SDK once for a valid request. Tests run without provider credentials or network access to the provider. |
 | Live API request | Set `GEMINI_API_KEY` in the local `.env` and use the default `gemini-3.5-flash-lite`. Run `uv run my-rag-project "What is 2 + 2? Reply with the number only."` from the repository root. | The CLI prints `4` and exits zero. A valid key, model access, and available quota are required. |
-| GitHub delivery | Verify all applicable CI checks on the PR. After merging, verify shared CI on the landed `main` commit. Push its annotated `v00` tag and inspect the milestone workflow result. | Required checks pass, the tag points to the landed commit, and the `v00` GitHub Release exists. |
+| GitHub delivery | Verify all applicable CI checks on the PR. After merging, verify shared CI on the landed `main` commit. Verify that `origin/stage-v00` still points to the reviewed branch head. | CI passes and the stage branch remains available. |
 
 ## Completion Record
 
