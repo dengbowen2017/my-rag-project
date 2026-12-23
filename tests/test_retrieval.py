@@ -74,6 +74,37 @@ class RetrievalCLITests(unittest.TestCase):
         self.assertIn("Reflection tokens improve retrieval.", output)
         self.ask.assert_not_called()
 
+    @patch("my_rag_project.embeddings.Encoder")
+    def test_vector_search_and_rag_resolve_ranked_source(self, factory):
+        for name in ("a.pdf", "b.pdf"):
+            write_fixture(self.root / name)
+        encoder = factory.return_value
+        encoder.query.return_value = [1, 0]
+        encoder.documents.return_value = [[0, 1], [1, 0]]
+        args = ["--retriever", "vector", "critique"]
+        self.assertEqual(main(["--search", *args]), 0)
+        self.assertIn("[1] b.pdf, p. 2", self.out.getvalue())
+        self.ask.assert_not_called()
+        self.out.truncate(0)
+        (self.root / ".env").write_text("GEMINI_API_KEY=test", encoding="utf-8")
+        self.ask.return_value = "Evidence [1]."
+        self.assertEqual(main(["--rag", *args]), 0)
+        self.assertIn("[1] b.pdf, p. 2", self.out.getvalue())
+        self.ask.return_value = INSUFFICIENT
+        self.assertEqual(main(["--rag", *args]), 0)
+        self.assertIn(INSUFFICIENT, self.out.getvalue())
+
+    @patch("my_rag_project.embeddings.Encoder", side_effect=ValueError("model unavailable"))
+    def test_no_silent_fallback(self, factory):
+        write_fixture(self.root / "x.pdf")
+        with self.assertRaises(SystemExit):
+            main(["--retriever", "vector", "tokens"])
+        factory.assert_not_called()
+        with self.assertRaises(SystemExit):
+            main(["--rag", "--retriever", "vector", "tokens"])
+        self.assertIn("model unavailable", self.err.getvalue())
+        self.ask.assert_not_called()
+
     def test_unusable_corpus(self):
         (self.root / "broken.pdf").write_bytes(b"broken")
         with self.assertRaises(SystemExit):
