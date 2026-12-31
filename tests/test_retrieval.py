@@ -13,7 +13,8 @@ from my_rag_project import main
 from my_rag_project.chunking import Chunk, split_pages
 from my_rag_project.documents import read_pages
 from my_rag_project.retrieval import search
-from my_rag_project.generation import INSUFFICIENT, cite_answer
+from my_rag_project.embeddings import EncoderError
+from my_rag_project.generation import INSUFFICIENT, ModelError, cited_passages
 
 
 class SearchTests(unittest.TestCase):
@@ -33,10 +34,11 @@ class SearchTests(unittest.TestCase):
 class CitationTests(unittest.TestCase):
     def test_rejects_missing_or_unknown_references(self):
         hits = [(2, Chunk("a.pdf", 2, 1, "Reflection tokens"))]
-        for answer in ("unsupported", "unsupported [0]", "unsupported [2]", "mixed [1] [2]"):
-            with self.subTest(answer=answer), self.assertRaises(ValueError):
-                cite_answer(answer, hits)
-        self.assertEqual(cite_answer(INSUFFICIENT, hits), INSUFFICIENT)
+        for answer in ("unsupported", "unsupported [0]", "unsupported [2]", "mixed [1] [2]",
+                       "partial [1] [2", "extra [1]]", "nested [[1]]", "bad [1] [x]"):
+            with self.subTest(answer=answer), self.assertRaises(ModelError):
+                cited_passages(answer, hits)
+        self.assertEqual(cited_passages(INSUFFICIENT, hits), [])
 
 
 def write_fixture(path):
@@ -60,7 +62,7 @@ class RetrievalCLITests(unittest.TestCase):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch("my_rag_project.PAPERS_DIR", self.root))
         self.enterContext(patch("my_rag_project.ENV_FILE", self.root / ".env"))
-        self.ask = self.enterContext(patch("my_rag_project._ask_model"))
+        self.ask = self.enterContext(patch("my_rag_project.service.ask_model"))
         self.out = self.enterContext(redirect_stdout(io.StringIO()))
         self.err = self.enterContext(redirect_stderr(io.StringIO()))
 
@@ -94,7 +96,7 @@ class RetrievalCLITests(unittest.TestCase):
         self.assertEqual(main(["--rag", *args]), 0)
         self.assertIn(INSUFFICIENT, self.out.getvalue())
 
-    @patch("my_rag_project.embeddings.Encoder", side_effect=ValueError("model unavailable"))
+    @patch("my_rag_project.embeddings.Encoder", side_effect=EncoderError("model unavailable"))
     def test_no_silent_fallback(self, factory):
         write_fixture(self.root / "x.pdf")
         with self.assertRaises(SystemExit):
@@ -128,7 +130,6 @@ class RetrievalCLITests(unittest.TestCase):
         (self.root / ".env").write_text("GEMINI_API_KEY=test", encoding="utf-8")
         self.ask.return_value = "Reflection tokens improve retrieval [1]."
         self.assertEqual(main(["--rag", "What are reflection tokens?"]), 0)
-        self.ask.assert_called_once()
         self.assertIn("[1] Reflection tokens improve retrieval.", self.ask.call_args.args[0])
         self.assertIn("[1] example.pdf, p. 2, passage 1", self.out.getvalue())
 

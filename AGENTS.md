@@ -14,9 +14,11 @@ Write all repository documentation in English, including roadmap updates, stage 
 
 ## Stage Instructions
 
-V2 is active on `stage-v02`. Follow the approved [English-only V2 plan](doc/plans/v2/plan.md) and [ADR 0004](doc/adr/0004-v2-modular-retrieval.md). Keep keyword search as the default.
+V3 is active on `stage-v03`. Follow the [V3 web service plan](doc/plans/v3/plan.md). Use the synchronous request path in [ADR 0005](doc/adr/0005-v3-web-service.md). Keep the asynchronous alternative deferred. Expose health, search and grounded answers through FastAPI. Have Gradio call the answer endpoint over HTTP and display the completed answer with validated citations.
 
-Preserve the [V1 CLI](doc/adr/0003-v1-local-pdf-retrieval.md), offline keyword search and [Gemini integration](doc/adr/0002-v0-native-gemini-api.md). Keep secrets in local `.env`. Compare keyword and in-memory cosine retrieval on identical chunks from the five PDFs. Keep stable source locations through generation. Separate development questions from held-out evaluation. Use shared CI without model downloads or credentials. Record real embedding and live Gemini checks separately. Defer web services, persistent indexes and hybrid ranking.
+Share retrieval and generation between the CLI and API. Preserve the [V2 retrieval and strict evidence policy](doc/adr/0004-v2-modular-retrieval.md), all CLI modes, offline keyword search by default and optional vector search over the same five PDFs. Keep Gemini credentials in local `.env`. Distinguish invalid input, empty results, insufficient evidence and service failures. Preserve filename, one-based PDF page and passage number.
+
+Keep the fixed evaluation cases separate from tuning. Use shared CI without credentials or model downloads. Record five-paper, real embedding, browser and live Gemini checks separately. Keep V3 local and single-turn. Defer persistence, containers and retrieval changes.
 
 ## Stage Branches and Delivery
 
