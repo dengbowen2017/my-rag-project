@@ -4,10 +4,12 @@ from pathlib import Path
 
 import httpx2
 from dotenv import dotenv_values
-from google import genai
-from google.genai import errors, types
+from google.genai import errors
 
-from .retrieval import INSUFFICIENT, build_prompt, cite_answer, read_papers, search
+from .chunking import split_pages
+from .documents import read_pages
+from .retrieval import cosine_search, search
+from .generation import INSUFFICIENT, _ask_model, build_prompt, cite_answer
 
 
 ENV_FILE = Path(".env")
@@ -15,35 +17,34 @@ PAPERS_DIR = Path("data/papers")
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
-def _ask_model(question: str, api_key: str, model: str) -> str:
-    http_options = types.HttpOptions(
-        timeout=30_000,
-        retry_options=types.HttpRetryOptions(attempts=1),
-    )
-    with genai.Client(vertexai=False, api_key=api_key, http_options=http_options) as client:
-        response = client.models.generate_content(
-            model=model,
-            contents=question,
-            config=types.GenerateContentConfig(max_output_tokens=1024),
-        )
-
-    return (response.text or "").strip()
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Ask Gemini directly or use local research papers.")
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--search", action="store_true", help="Search local PDFs offline")
+    modes.add_argument("--search", action="store_true", help="Search local PDFs")
     modes.add_argument("--rag", action="store_true", help="Answer using cited PDF passages")
+    parser.add_argument("--retriever", choices=("keyword", "vector"),
+                        help="Search or RAG method (default: keyword, vector downloads BGE once)")
     parser.add_argument("question", help="Question or search terms")
     args = parser.parse_args(argv)
+    if args.retriever and not (args.search or args.rag):
+        parser.error("--retriever requires --search or --rag")
+    method = args.retriever or "keyword"
     question = args.question.strip()
     if not question:
         parser.error("the question must contain text")
 
     if args.search or args.rag:
         try:
-            hits = search(question, read_papers(PAPERS_DIR))
+            chunks = split_pages(read_pages(PAPERS_DIR))
+            if method == "vector":
+                from .embeddings import Encoder
+
+                encoder = Encoder()
+                query = encoder.query(question)
+                vectors = encoder.documents([chunk.text for chunk in chunks])
+                hits = cosine_search(chunks, vectors, query)
+            else:
+                hits = search(question, chunks)
         except (OSError, ValueError) as error:
             parser.error(str(error))
         if not hits:
@@ -51,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.search:
             for i, (score, passage) in enumerate(hits, start=1):
-                print(f"[{i}] {passage.location} (score {score})\n{passage.text}\n")
+                print(f"[{i}] {passage.location} ({method} score {score})\n{passage.text}\n")
             return 0
         question = build_prompt(question, hits)
 

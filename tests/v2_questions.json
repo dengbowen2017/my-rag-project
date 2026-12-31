@@ -1,0 +1,90 @@
+[
+  {
+    "kind": "exact",
+    "question": "Where are positional encodings added in the Transformer?",
+    "pages": {
+      "1706.03762.pdf": 6
+    }
+  },
+  {
+    "kind": "paraphrase",
+    "question": "How does the attention-only architecture tell its two stacks where words occur?",
+    "pages": {
+      "1706.03762.pdf": 6
+    }
+  },
+  {
+    "kind": "exact",
+    "question": "Which similarity function does DPR use for question and passage vectors?",
+    "pages": {
+      "2004.04906.pdf": 3
+    }
+  },
+  {
+    "kind": "paraphrase",
+    "question": "How does the dense retriever score how well a query matches a candidate excerpt?",
+    "pages": {
+      "2004.04906.pdf": 3
+    }
+  },
+  {
+    "kind": "exact",
+    "question": "How does RAG approximate marginalization over latent documents?",
+    "pages": {
+      "2005.11401.pdf": 2
+    }
+  },
+  {
+    "kind": "paraphrase",
+    "question": "How does the knowledge-augmented generator avoid summing over the entire library?",
+    "pages": {
+      "2005.11401.pdf": 2
+    }
+  },
+  {
+    "kind": "exact",
+    "question": "What is concatenated with the question before independent encoding in Fusion-in-Decoder?",
+    "pages": {
+      "2007.01282.pdf": 3
+    }
+  },
+  {
+    "kind": "paraphrase",
+    "question": "Which pieces of information enter the reader together for each search result?",
+    "pages": {
+      "2007.01282.pdf": 3
+    }
+  },
+  {
+    "kind": "exact",
+    "question": "When does Self-RAG retrieve passages?",
+    "pages": {
+      "2310.11511.pdf": 1
+    }
+  },
+  {
+    "kind": "paraphrase",
+    "question": "Does the self-critiquing language model always need to consult outside sources?",
+    "pages": {
+      "2310.11511.pdf": 1
+    }
+  },
+  {
+    "kind": "comparison",
+    "question": "How does DPR score question-passage pairs and how does Fusion-in-Decoder encode them?",
+    "pages": {
+      "2004.04906.pdf": 3,
+      "2007.01282.pdf": 3
+    }
+  },
+  {
+    "kind": "negative",
+    "question": "What is the melting point of tungsten?",
+    "pages": {}
+  },
+  {
+    "kind": "negative",
+    "question": "Who won the 1986 FIFA World Cup?",
+    "pages": {}
+  }
+]

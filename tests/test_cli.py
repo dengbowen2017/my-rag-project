@@ -18,7 +18,7 @@ class CLITest(unittest.TestCase):
         self.env_file = Path(directory) / ".env"
         self.env_file.write_text("GEMINI_API_KEY=unit-test-key\n", encoding="utf-8-sig")
         self.enterContext(patch("my_rag_project.ENV_FILE", self.env_file))
-        self.client = self.enterContext(patch("my_rag_project.genai.Client"))
+        self.client = self.enterContext(patch("my_rag_project.generation.genai.Client"))
         self.generate = self.client.return_value.__enter__.return_value.models.generate_content
         self.stdout = io.StringIO()
         self.stderr = io.StringIO()

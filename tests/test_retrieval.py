@@ -10,26 +10,29 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from my_rag_project import main
-from my_rag_project.retrieval import INSUFFICIENT, Passage, cite_answer, read_papers, search
+from my_rag_project.chunking import Chunk, split_pages
+from my_rag_project.documents import read_pages
+from my_rag_project.retrieval import search
+from my_rag_project.generation import INSUFFICIENT, cite_answer
 
 
 class SearchTests(unittest.TestCase):
     def test_ranks_by_distinct_matches_and_filters_weak_hits(self):
-        weak = Passage("a.pdf", 1, 1, "attention attention")
-        partial = Passage("b.pdf", 1, 1, "attention attention heads")
-        full = Passage("c.pdf", 1, 1, "BERT attention heads")
+        weak = Chunk("a.pdf", 1, 1, "attention attention")
+        partial = Chunk("b.pdf", 1, 1, "attention attention heads")
+        full = Chunk("c.pdf", 1, 1, "BERT attention heads")
         hits = search("BERT Attention heads heads", [weak, partial, full])
         self.assertEqual(hits, [(3, full), (2, partial)])
 
     def test_keeps_first_five_equal_scores_in_source_order(self):
-        passages = [Passage(f"{i}.pdf", 1, 1, "tokens") for i in range(6)]
+        passages = [Chunk(f"{i}.pdf", 1, 1, "tokens") for i in range(6)]
         hits = search("tokens", passages)
         self.assertEqual([p for _, p in hits], passages[:5])
 
 
 class CitationTests(unittest.TestCase):
     def test_rejects_missing_or_unknown_references(self):
-        hits = [(2, Passage("a.pdf", 2, 1, "Reflection tokens"))]
+        hits = [(2, Chunk("a.pdf", 2, 1, "Reflection tokens"))]
         for answer in ("unsupported", "unsupported [0]", "unsupported [2]", "mixed [1] [2]"):
             with self.subTest(answer=answer), self.assertRaises(ValueError):
                 cite_answer(answer, hits)
@@ -71,6 +74,37 @@ class RetrievalCLITests(unittest.TestCase):
         self.assertIn("Reflection tokens improve retrieval.", output)
         self.ask.assert_not_called()
 
+    @patch("my_rag_project.embeddings.Encoder")
+    def test_vector_search_and_rag_resolve_ranked_source(self, factory):
+        for name in ("a.pdf", "b.pdf"):
+            write_fixture(self.root / name)
+        encoder = factory.return_value
+        encoder.query.return_value = [1, 0]
+        encoder.documents.return_value = [[0, 1], [1, 0]]
+        args = ["--retriever", "vector", "critique"]
+        self.assertEqual(main(["--search", *args]), 0)
+        self.assertIn("[1] b.pdf, p. 2", self.out.getvalue())
+        self.ask.assert_not_called()
+        self.out.truncate(0)
+        (self.root / ".env").write_text("GEMINI_API_KEY=test", encoding="utf-8")
+        self.ask.return_value = "Evidence [1]."
+        self.assertEqual(main(["--rag", *args]), 0)
+        self.assertIn("[1] b.pdf, p. 2", self.out.getvalue())
+        self.ask.return_value = INSUFFICIENT
+        self.assertEqual(main(["--rag", *args]), 0)
+        self.assertIn(INSUFFICIENT, self.out.getvalue())
+
+    @patch("my_rag_project.embeddings.Encoder", side_effect=ValueError("model unavailable"))
+    def test_no_silent_fallback(self, factory):
+        write_fixture(self.root / "x.pdf")
+        with self.assertRaises(SystemExit):
+            main(["--retriever", "vector", "tokens"])
+        factory.assert_not_called()
+        with self.assertRaises(SystemExit):
+            main(["--rag", "--retriever", "vector", "tokens"])
+        self.assertIn("model unavailable", self.err.getvalue())
+        self.ask.assert_not_called()
+
     def test_unusable_corpus(self):
         (self.root / "broken.pdf").write_bytes(b"broken")
         with self.assertRaises(SystemExit):
@@ -106,7 +140,7 @@ class CorpusTests(unittest.TestCase):
         required = {source for case in cases for source in case["sources"]}
         if not all((papers / name).is_file() for name in required):
             self.skipTest("Install the five local reference papers to run corpus checks.")
-        passages = [p for p in read_papers(papers) if p.filename in required]
+        passages = [p for p in split_pages(read_pages(papers)) if p.filename in required]
         for case in cases:
             with self.subTest(question=case["question"]):
                 hits = search(case["question"], passages)

@@ -50,7 +50,7 @@ Manual Markdown excerpts would simplify ingestion but require curation for each 
 - Run `uv sync --locked`, `uv run --locked my-rag-project --help`, and `uv run --locked python -m unittest discover -s tests -v`. Verify the installed CLI and offline tests without credentials.
 - Run `uv run my-rag-project --search "What are reflection tokens in Self-RAG?"` without a key. Verify the expected paper appears in the top five and inspect the cited page. Repeat for the other questions. Record expected source hits and misses, including both sources for the comparison.
 - With a local Gemini key, run `uv run my-rag-project --rag "How do RAG-Sequence and RAG-Token differ?"`. Verify the distinction and each citation against the original PDF. Repeat with the Neptune question and require an explicit statement of insufficient evidence.
-- Verify the historical V0 command still works. Complete the [stage delivery workflow](../../../AGENTS.md#stage-branches-and-milestones) through a PR into `main`, checks, and the annotated `v01` tag.
+- Verify the historical V0 command still works. Complete the [stage delivery workflow](../../../AGENTS.md#stage-branches-and-delivery) through a PR into `main`. Verify shared CI after merging and retain `origin/stage-v01`.
 
 ## Completion record
 
